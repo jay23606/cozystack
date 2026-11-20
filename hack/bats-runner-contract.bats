@@ -139,3 +139,16 @@ brc_write_parallel_stub() {
   printf '%s\n' "$output" | grep -Fq -- "--- running POSIX compatibility: $first ---"
   printf '%s\n' "$output" | grep -Fq -- "--- running POSIX compatibility: $second ---"
 }
+
+@test "the unit lane pins and checksums the yq its bats tests parse with" {
+  step=".jobs.checks.steps[] | select(.name == \"Set up test toolchain (yq)\")"
+  version=$(yq -r "$step | .env.YQ_VERSION" "$BRC_WORKFLOW")
+  sha=$(yq -r "$step | .env.YQ_SHA256" "$BRC_WORKFLOW")
+  [ "$version" = "4.53.3" ]
+  [ "$sha" = "fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4" ]
+
+  script=$(yq -r "$step | .run" "$BRC_WORKFLOW")
+  printf '%s\n' "$script" | grep -Fq 'releases/download/v${YQ_VERSION}/yq_linux_amd64'
+  printf '%s\n' "$script" | grep -Fq 'sha256sum -c -'
+  printf '%s\n' "$script" | grep -Fq 'sudo install -m 0755 "$yq_bin" /usr/local/bin/yq'
+}
